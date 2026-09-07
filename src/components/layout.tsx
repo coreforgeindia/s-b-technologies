@@ -209,8 +209,21 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
         </div>
 
-        <div className="max-w-[1280px] mx-auto px-4 md:px-8 mt-16 pt-8 border-t border-zinc-900 text-center text-zinc-500 text-xs font-bold uppercase tracking-wider">
-          &copy; {new Date().getFullYear()} {profile?.name || companyInfo.name}. All rights reserved.
+        <div className="max-w-[1280px] mx-auto px-4 md:px-8 mt-16 pt-8 border-t border-zinc-900 text-center text-zinc-500 text-xs font-bold tracking-wider space-y-2">
+          <p className="uppercase">
+            &copy; {new Date().getFullYear()} {profile?.name || companyInfo.name}. All rights reserved.
+          </p>
+          <p className="normal-case text-zinc-400 font-medium">
+            Designed, Developed &amp; Maintained by{' '}
+            <a
+              href="https://coreforgeindia.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary hover:underline font-semibold transition-colors"
+            >
+              CoreForge
+            </a>
+          </p>
         </div>
       </footer>
 
