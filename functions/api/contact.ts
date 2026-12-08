@@ -133,19 +133,30 @@ const EMAIL_TEMPLATE = `<!DOCTYPE html>
 interface Env {
   SMTP_USER: string;
   SMTP_PASS: string;
+  SMTP_HOST?: string;
+  SMTP_PORT?: string;
+  SMTP_FROM?: string;
+}
+
+interface SmtpRecipients {
+  to: string[];
+  cc?: string[];
+  bcc?: string[];
 }
 
 // Minimal SMTP client using Cloudflare TCP sockets
 async function sendSmtpEmail(
+  host: string,
+  port: number,
   user: string,
   pass: string,
   from: string,
-  toList: string[],
+  recipients: SmtpRecipients,
   subject: string,
   htmlBody: string
 ): Promise<void> {
   // @ts-ignore - Cloudflare Workers TCP socket API
-  const socket = connect('smtp.gmail.com:465', { secureTransport: 'on' });
+  const socket = connect(`${host}:${port}`, { secureTransport: 'on' });
 
   const writer = socket.writable.getWriter();
   const reader = socket.readable.getReader();
@@ -188,22 +199,32 @@ async function sendSmtpEmail(
     // MAIL FROM
     await sendCommand(`MAIL FROM:<${from}>`);
 
-    // RCPT TO for each recipient
-    for (const to of toList) {
-      const rcptResult = await sendCommand(`RCPT TO:<${to.trim()}>`);
+    const toList = recipients.to.map((addr) => addr.trim()).filter(Boolean);
+    const ccList = (recipients.cc || []).map((addr) => addr.trim()).filter(Boolean);
+    const bccList = (recipients.bcc || []).map((addr) => addr.trim()).filter(Boolean);
+
+    // RCPT TO for each unique recipient (To, Cc, and hidden Bcc)
+    const allRecipients = Array.from(new Set([...toList, ...ccList, ...bccList]));
+    for (const rcpt of allRecipients) {
+      const rcptResult = await sendCommand(`RCPT TO:<${rcpt}>`);
       if (!rcptResult.startsWith('250')) {
-        console.error(`RCPT TO failed for ${to}: ${rcptResult}`);
+        console.error(`RCPT TO failed for ${rcpt}: ${rcptResult}`);
       }
     }
 
     // DATA
     await sendCommand('DATA');
 
-    // Build RFC 2822 message
-    const boundary = 'boundary_' + Date.now();
-    const message = [
+    // Build RFC 2822 message (omit Bcc header so BCC recipients stay hidden)
+    const headers = [
       `From: "S.B. Technologies" <${from}>`,
-      `To: ${toList[0]}`,
+      `To: ${toList.join(', ')}`,
+    ];
+    if (ccList.length > 0) {
+      headers.push(`Cc: ${ccList.join(', ')}`);
+    }
+    const message = [
+      ...headers,
       `Subject: ${subject}`,
       `MIME-Version: 1.0`,
       `Content-Type: text/html; charset=UTF-8`,
@@ -269,8 +290,11 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       );
     }
 
+    const smtpHost = context.env.SMTP_HOST || 'smtp.gmail.com';
+    const smtpPort = context.env.SMTP_PORT ? parseInt(context.env.SMTP_PORT, 10) : 465;
     const smtpUser = context.env.SMTP_USER;
     const smtpPass = context.env.SMTP_PASS;
+    const fromEmail = context.env.SMTP_FROM || 'info@sbtechindia.com';
 
     if (!smtpUser || !smtpPass) {
       return new Response(
@@ -308,20 +332,25 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       message
     );
 
-    // Send Email 1: Thank You to Client (BCC to admin addresses)
-    const clientRecipients = [email, smtpUser, 'info@coreforgeindia.com', 'info@sbtechindia.com'];
+    // Send Email 1: Thank You to Client (CC to info@sbtechindia.com, hidden BCC to info@coreforgeindia.com)
     await sendSmtpEmail(
-      smtpUser, smtpPass, smtpUser,
-      clientRecipients,
+      smtpHost, smtpPort, smtpUser, smtpPass, fromEmail,
+      {
+        to: [email],
+        cc: ['info@sbtechindia.com'],
+        bcc: ['info@coreforgeindia.com'],
+      },
       'Thank You for Your Inquiry - S.B. Technologies',
       clientHtml
     );
 
-    // Send Email 2: New Inquiry to Admin
-    const adminRecipients = ['info@sbtechindia.com', smtpUser, 'info@coreforgeindia.com'];
+    // Send Email 2: New Inquiry to Admin (To info@sbtechindia.com, hidden BCC to info@coreforgeindia.com)
     await sendSmtpEmail(
-      smtpUser, smtpPass, smtpUser,
-      adminRecipients,
+      smtpHost, smtpPort, smtpUser, smtpPass, fromEmail,
+      {
+        to: ['info@sbtechindia.com'],
+        bcc: ['info@coreforgeindia.com'],
+      },
       `New Inquiry Received: ${name} - ${company || 'No Company'}`,
       adminHtml
     );

@@ -39,6 +39,7 @@ export default defineConfig(async ({ mode }) => {
   if (env.SMTP_SECURE) process.env.SMTP_SECURE = env.SMTP_SECURE;
   if (env.SMTP_USER) process.env.SMTP_USER = env.SMTP_USER;
   if (env.SMTP_PASS) process.env.SMTP_PASS = env.SMTP_PASS;
+  if (env.SMTP_FROM) process.env.SMTP_FROM = env.SMTP_FROM;
 
   return {
     base: basePath,
