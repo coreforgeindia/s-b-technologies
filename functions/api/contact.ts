@@ -332,24 +332,22 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       message
     );
 
-    // Send Email 1: Thank You to Client (CC to info@sbtechindia.com, hidden BCC to info@coreforgeindia.com)
+    // Send Email 1: Thank You to Client (CC to info@sbtechindia.com)
     await sendSmtpEmail(
       smtpHost, smtpPort, smtpUser, smtpPass, fromEmail,
       {
         to: [email],
         cc: ['info@sbtechindia.com'],
-        bcc: ['info@coreforgeindia.com'],
       },
       'Thank You for Your Inquiry - S.B. Technologies',
       clientHtml
     );
 
-    // Send Email 2: New Inquiry to Admin (To info@sbtechindia.com, hidden BCC to info@coreforgeindia.com)
+    // Send Email 2: New Inquiry to Admin (To info@sbtechindia.com)
     await sendSmtpEmail(
       smtpHost, smtpPort, smtpUser, smtpPass, fromEmail,
       {
         to: ['info@sbtechindia.com'],
-        bcc: ['info@coreforgeindia.com'],
       },
       `New Inquiry Received: ${name} - ${company || 'No Company'}`,
       adminHtml

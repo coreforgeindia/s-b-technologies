@@ -138,21 +138,19 @@ export async function handleContactForm(req: any, res: any) {
       const transporter = getTransporter();
       const fromEmail = process.env.SMTP_FROM || 'info@sbtechindia.com';
 
-      // Send Email 1: Thank You to the Client (CC to info@sbtechindia.com, hidden BCC to info@coreforgeindia.com)
+      // Send Email 1: Thank You to the Client (CC to info@sbtechindia.com)
       const clientMailOptions = {
         from: `"S.B. Technologies" <${fromEmail}>`,
         to: email,
         cc: 'info@sbtechindia.com',
-        bcc: 'info@coreforgeindia.com',
         subject: 'Thank You for Your Inquiry - S.B. Technologies',
         html: clientHtml,
       };
 
-      // Send Email 2: Notification to Admin (hidden BCC to info@coreforgeindia.com)
+      // Send Email 2: Notification to Admin
       const adminMailOptions = {
         from: `"S.B. Technologies Web" <${fromEmail}>`,
         to: 'info@sbtechindia.com',
-        bcc: 'info@coreforgeindia.com',
         subject: `New Inquiry Received: ${name} - ${company || 'No Company'}`,
         html: adminHtml,
       };
